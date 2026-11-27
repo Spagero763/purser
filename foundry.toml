@@ -1,0 +1,13 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc = "0.8.28"
+optimizer = true
+optimizer_runs = 10_000
+evm_version = "cancun"
+
+[invariant]
+runs = 24
+depth = 150
+fail_on_revert = false
