@@ -74,7 +74,7 @@ abstract contract Base is Test {
         vm.createSelectFork(vm.envOr("CELO_RPC", string("https://forno.celo.org")), FORK_BLOCK);
         vm.warp((block.timestamp / 1 days + 1) * 1 days + 12 hours);
 
-        purser = new Purser(REGISTRY, owner, SLOTS, WINDOW);
+        purser = new Purser(REGISTRY, owner, SLOTS, WINDOW, new address[](0), new Purser.Setup[](0));
 
         vm.prank(USDT_HOLDER);
         USDT.transfer(owner, 20_000_000);

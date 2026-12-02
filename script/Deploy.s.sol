@@ -30,11 +30,12 @@ contract Deploy is Script {
         PurserFactory factory = vm.envOr("FACTORY", address(0)) == address(0)
             ? new PurserFactory(REGISTRY)
             : PurserFactory(vm.envAddress("FACTORY"));
-        Purser purser = factory.create(owner, slots, 600, salt);
-
-        purser.setSpender(spender, true);
-        purser.setRule(USDC, true, unit, ceiling, feedPerDay);
-        purser.setRule(USDT, true, unit, ceiling, feedPerDay);
+        address[] memory spenders = new address[](1);
+        spenders[0] = spender;
+        Purser.Setup[] memory rules = new Purser.Setup[](2);
+        rules[0] = Purser.Setup(USDC, unit, ceiling, feedPerDay);
+        rules[1] = Purser.Setup(USDT, unit, ceiling, feedPerDay);
+        Purser purser = factory.create(owner, slots, 600, spenders, rules, salt);
         if (seed != 0) {
             IERC20(USDC).approve(address(purser), feedPerDay);
             purser.feed(USDC, seed);

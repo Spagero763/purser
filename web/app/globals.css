@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f3efe4;
+  --stock: #fffdf8;
+  --faint: #ebe6d8;
+  --ruling: #cdd6de;
+  --margin: #d6a59a;
+  --rule: #ddd6c6;
+  --muted: #646a73;
+  --ink: #15171c;
+  --paid: #17604a;
+  --paid-soft: #d6e7df;
+  --refused: #c23a22;
+  --refused-soft: #f5d8cf;
+  --person: #2f45b8;
+  --person-soft: #dde2f6;
+  --service: #a86f12;
+  --service-soft: #f2e3c4;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-stock: var(--stock);
+  --color-faint: var(--faint);
+  --color-ruling: var(--ruling);
+  --color-margin: var(--margin);
+  --color-rule: var(--rule);
+  --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-paid: var(--paid);
+  --color-paid-soft: var(--paid-soft);
+  --color-refused: var(--refused);
+  --color-refused-soft: var(--refused-soft);
+  --color-person: var(--person);
+  --color-person-soft: var(--person-soft);
+  --color-service: var(--service);
+  --color-service-soft: var(--service-soft);
+  --font-serif: var(--font-display), Georgia, serif;
+  --font-sans: var(--font-text), system-ui, sans-serif;
+  --font-mono: var(--font-figures), ui-monospace, monospace;
+  --ease-ledger: cubic-bezier(0.5, 0, 0.15, 1);
+}
+
+html {
+  background: var(--paper);
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--person-soft);
+  color: var(--ink);
+}
+
+a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--person);
+  outline-offset: 3px;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero";
+}
+
+.display {
+  font-family: var(--font-serif);
+  font-variation-settings: "opsz" 60;
+  letter-spacing: -0.02em;
+}
+
+.shell {
+  width: min(1180px, 100% - 40px);
+  margin-inline: auto;
+}
+
+/* a ledger page: blue-grey ruling with a red margin rule */
+.ruled {
+  background-color: var(--stock);
+  background-image:
+    linear-gradient(to right, transparent 46px, var(--margin) 46px, var(--margin) 47px, transparent 47px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--ruling) 43px, var(--ruling) 44px);
+}
+
+/* grid columns may shrink below their content, so wide rows truncate instead of pushing the page sideways */
+.grid > * {
+  min-width: 0;
+}
+
+.panel {
+  background-color: var(--stock);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

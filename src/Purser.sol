@@ -33,6 +33,13 @@ contract Purser {
         uint128 feedPerDay;
     }
 
+    struct Setup {
+        address token;
+        uint128 unit;
+        uint128 ceiling;
+        uint128 feedPerDay;
+    }
+
     bytes4 private constant MAGIC = 0x1626ba7e;
     bytes4 private constant REFUSED = 0xffffffff;
     bytes32 private constant TRANSFER_TYPEHASH = keccak256(
@@ -74,12 +81,30 @@ contract Purser {
         _;
     }
 
-    constructor(IAgentRegistry registry_, address owner_, uint32 slotsPerHuman_, uint32 maxWindow_) {
+    // Spenders and token rules can be set at birth, so a budget opened from a phone needs one signature, not five.
+    constructor(
+        IAgentRegistry registry_,
+        address owner_,
+        uint32 slotsPerHuman_,
+        uint32 maxWindow_,
+        address[] memory spenders,
+        Setup[] memory rules
+    ) {
         if (address(registry_) == address(0) || owner_ == address(0)) revert BadParam();
         registry = registry_;
         owner = owner_;
         _setLimits(slotsPerHuman_, maxWindow_);
         emit OwnerChanged(address(0), owner_);
+        for (uint256 i; i < spenders.length; ++i) {
+            if (spenders[i] == address(0)) revert BadParam();
+            spender[spenders[i]] = true;
+            emit SpenderSet(spenders[i], true);
+        }
+        for (uint256 i; i < rules.length; ++i) {
+            Setup memory r = rules[i];
+            rule[r.token] = TokenRule(true, r.unit, r.ceiling, r.feedPerDay);
+            emit RuleSet(r.token, true, r.unit, r.ceiling, r.feedPerDay);
+        }
     }
 
     // Called by the token under staticcall, so every rule has to hold without writing state.

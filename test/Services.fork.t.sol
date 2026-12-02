@@ -88,25 +88,40 @@ contract ServicesForkTest is Base {
 
     function test_factoryPredictsAndCreates() public {
         PurserFactory factory = new PurserFactory(REGISTRY);
-        address predicted = factory.predict(owner, SLOTS, WINDOW, bytes32("one"));
-        Purser made = factory.create(owner, SLOTS, WINDOW, bytes32("one"));
+        address[] memory none = new address[](0);
+        Purser.Setup[] memory bare = new Purser.Setup[](0);
+        address predicted = factory.predict(owner, SLOTS, WINDOW, none, bare, bytes32("one"));
+        Purser made = factory.create(owner, SLOTS, WINDOW, none, bare, bytes32("one"));
         assertEq(address(made), predicted);
         assertEq(made.owner(), owner);
         assertEq(address(made.registry()), address(REGISTRY));
         assertEq(made.slotsPerHuman(), SLOTS);
 
-        assertTrue(factory.predict(stranger, SLOTS, WINDOW, bytes32("one")) != predicted);
+        assertTrue(factory.predict(stranger, SLOTS, WINDOW, none, bare, bytes32("one")) != predicted);
 
         vm.expectRevert();
-        factory.create(owner, SLOTS, WINDOW, bytes32("one"));
+        factory.create(owner, SLOTS, WINDOW, none, bare, bytes32("one"));
     }
 
     function test_factoryBudgetPaysEndToEnd() public {
         PurserFactory factory = new PurserFactory(REGISTRY);
-        purser = factory.create(owner, SLOTS, WINDOW, bytes32("e2e"));
+        address[] memory keys = new address[](1);
+        keys[0] = vm.addr(spenderPk);
+        Purser.Setup[] memory rules = new Purser.Setup[](1);
+        rules[0] = Purser.Setup(address(USDC), UNIT, CEILING, FEED_PER_DAY);
+        address predicted = factory.predict(owner, SLOTS, WINDOW, keys, rules, bytes32("e2e"));
+
+        // Opened from a phone: one call configures it, the owner only approves and feeds.
+        purser = factory.create(owner, SLOTS, WINDOW, keys, rules, bytes32("e2e"));
+        assertEq(address(purser), predicted);
+        assertTrue(purser.spender(keys[0]));
+        (bool allowed, uint128 unit,,) = purser.rule(address(USDC));
+        assertTrue(allowed);
+        assertEq(unit, UNIT);
+        (allowed,,,) = purser.rule(address(USDT));
+        assertFalse(allowed);
+
         vm.startPrank(owner);
-        purser.setSpender(vm.addr(spenderPk), true);
-        purser.setRule(address(USDC), true, UNIT, CEILING, FEED_PER_DAY);
         USDC.approve(address(purser), type(uint256).max);
         purser.feed(address(USDC), 200_000);
         vm.stopPrank();
@@ -114,6 +129,14 @@ contract ServicesForkTest is Base {
         uint256 before = USDC.balanceOf(a1);
         _pay(USDC, a1, UNIT, ID_A1, 0);
         assertEq(USDC.balanceOf(a1), before + UNIT);
+        _payReverts(USDT, a1, UNIT, ID_A1, 1);
+    }
+
+    function test_birthRejectsZeroSpender() public {
+        PurserFactory factory = new PurserFactory(REGISTRY);
+        address[] memory keys = new address[](1);
+        vm.expectRevert();
+        factory.create(owner, SLOTS, WINDOW, keys, new Purser.Setup[](0), bytes32("z"));
     }
 
     function submit(Purser.Payment memory p, uint256 pk) external {

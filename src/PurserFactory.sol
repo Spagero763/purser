@@ -12,18 +12,30 @@ contract PurserFactory {
         registry = registry_;
     }
 
-    function create(address owner, uint32 slotsPerHuman, uint32 maxWindow, bytes32 salt) external returns (Purser p) {
-        p = new Purser{salt: _salt(owner, salt)}(registry, owner, slotsPerHuman, maxWindow);
+    function create(
+        address owner,
+        uint32 slotsPerHuman,
+        uint32 maxWindow,
+        address[] calldata spenders,
+        Purser.Setup[] calldata rules,
+        bytes32 salt
+    ) external returns (Purser p) {
+        p = new Purser{salt: _salt(owner, salt)}(registry, owner, slotsPerHuman, maxWindow, spenders, rules);
         emit Created(address(p), owner, salt);
     }
 
-    function predict(address owner, uint32 slotsPerHuman, uint32 maxWindow, bytes32 salt)
-        external
-        view
-        returns (address)
-    {
+    function predict(
+        address owner,
+        uint32 slotsPerHuman,
+        uint32 maxWindow,
+        address[] calldata spenders,
+        Purser.Setup[] calldata rules,
+        bytes32 salt
+    ) external view returns (address) {
         bytes32 code = keccak256(
-            abi.encodePacked(type(Purser).creationCode, abi.encode(registry, owner, slotsPerHuman, maxWindow))
+            abi.encodePacked(
+                type(Purser).creationCode, abi.encode(registry, owner, slotsPerHuman, maxWindow, spenders, rules)
+            )
         );
         return address(
             uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), _salt(owner, salt), code))))
