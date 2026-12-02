@@ -20,14 +20,21 @@ if (!purser || !key) throw new Error("set PURSER and AGENT_KEY in ~/purser/.env"
 const client = createPublicClient({ chain: celo, transport: http(env.CELO_RPC ?? "https://forno.celo.org") });
 const account = privateKeyToAccount(key);
 
+const tokens = {
+  USDC: { asset: "0xcebA9300f2b948710d2653dD7B07f33A8B32118C", name: "USDC", version: "2" },
+  USDT: { asset: "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e", name: "Tether USD", version: "1" },
+} as const;
+const token = tokens[(env.TOKEN ?? "USDC") as keyof typeof tokens];
+if (!token) throw new Error("TOKEN must be USDC or USDT");
+
 const requirements: Requirements = {
   scheme: "exact",
   network: "eip155:42220",
   amount: env.AMOUNT ?? "10000",
-  asset: (env.ASSET ?? "0xcebA9300f2b948710d2653dD7B07f33A8B32118C") as Address,
+  asset: token.asset as Address,
   payTo: (env.PAY_TO ?? "0x242C4917FdaFB48A845BFD4356D81AE45EE6E77e") as Address,
   maxTimeoutSeconds: 300,
-  extra: { name: env.ASSET_NAME ?? "USDC", version: env.ASSET_VERSION ?? "2", selfAgentId: env.PAYEE_AGENT ?? "203" },
+  extra: { name: token.name, version: token.version, selfAgentId: env.PAYEE_AGENT ?? "203" },
 };
 
 const payload = await createPayment({ client, purser, account, requirements });

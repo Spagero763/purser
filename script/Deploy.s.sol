@@ -24,6 +24,7 @@ contract Deploy is Script {
         uint256 seed = vm.envOr("FEED", uint256(0));
         uint32 slots = uint32(vm.envOr("SLOTS", uint256(3)));
         bytes32 salt = vm.envOr("SALT", bytes32("purser"));
+        address paidIn = keccak256(bytes(vm.envOr("TOKEN", string("USDC")))) == keccak256("USDT") ? USDT : USDC;
 
         vm.startBroadcast();
         address owner = msg.sender;
@@ -37,8 +38,8 @@ contract Deploy is Script {
         rules[1] = Purser.Setup(USDT, unit, ceiling, feedPerDay);
         Purser purser = factory.create(owner, slots, 600, spenders, rules, salt);
         if (seed != 0) {
-            IERC20(USDC).approve(address(purser), feedPerDay);
-            purser.feed(USDC, seed);
+            IERC20(paidIn).approve(address(purser), feedPerDay);
+            purser.feed(paidIn, seed);
         }
         vm.stopBroadcast();
 
