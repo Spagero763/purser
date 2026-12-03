@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { createPublicClient, http, type Address, type Hex } from "viem";
+import { createPublicClient, fallback, http, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { celo } from "viem/chains";
 import { createPayment, settle, verify, type Requirements } from "../src/index.js";
@@ -17,7 +17,11 @@ const purser = env.PURSER as Address;
 const key = env.AGENT_KEY as Hex;
 if (!purser || !key) throw new Error("set PURSER and AGENT_KEY in ~/purser/.env");
 
-const client = createPublicClient({ chain: celo, transport: http(env.CELO_RPC ?? "https://forno.celo.org") });
+const rpc = (url: string) => http(url, { timeout: 12_000, retryCount: 1 });
+const client = createPublicClient({
+  chain: celo,
+  transport: fallback((env.CELO_RPC ? [env.CELO_RPC] : ["https://forno.celo.org", "https://rpc.ankr.com/celo", "https://1rpc.io/celo"]).map(rpc)),
+});
 const account = privateKeyToAccount(key);
 
 const tokens = {
