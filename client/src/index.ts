@@ -287,6 +287,10 @@ export async function createPayment(opts: {
   };
 }
 
+const balanceAbi = [
+  { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
+] as const;
+
 const tokenAbi = [
   {
     type: "function",
@@ -371,8 +375,11 @@ export function wrapFetch(
     for (const r of offer.accepts ?? []) {
       if (r.scheme !== "exact" || r.network !== NETWORK) continue;
       if (wanted.length && !wanted.includes(r.asset.toLowerCase())) continue;
-      const [allowed] = await opts.client.readContract({ address: opts.purser, abi: purserAbi, functionName: "rule", args: [r.asset] });
-      if (allowed) {
+      const [[allowed], held] = await Promise.all([
+        opts.client.readContract({ address: opts.purser, abi: purserAbi, functionName: "rule", args: [r.asset] }),
+        opts.client.readContract({ address: r.asset, abi: balanceAbi, functionName: "balanceOf", args: [opts.purser] }),
+      ]);
+      if (allowed && held >= BigInt(r.amount)) {
         req = r;
         break;
       }
