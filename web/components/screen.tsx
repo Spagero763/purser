@@ -132,7 +132,7 @@ export function Screen() {
                     {row.state === "refused" ? row.reason : row.note}
                   </span>
                 </span>
-                <span className="flex items-center gap-3">
+                <span className="flex shrink-0 items-center gap-3 pl-3">
                   {row.person && row.used !== undefined ? (
                     <span className="hidden items-center gap-2 sm:flex">
                       <span className="num text-[11px] text-person">#{personTag(row.person)}</span>
