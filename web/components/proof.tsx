@@ -61,12 +61,12 @@ export function Proof() {
             <h3 className="text-[15px] font-medium">On Celo mainnet</h3>
             <span className="num text-[12px] text-muted">every line links to its transaction</span>
           </div>
-          <ol className="ruled">
+          <ol className="ruled-wide">
             {onchain.map((r, i) => (
-              <li key={r.tx} className="grid min-h-[44px] grid-cols-[46px_1fr] items-center gap-y-1 py-2 pr-4 sm:grid-cols-[46px_148px_1fr_auto]">
+              <li key={r.tx} className="grid min-h-[44px] grid-cols-[46px_1fr] items-center border-b border-rule pr-4 last:border-0 sm:border-0 sm:grid-cols-[46px_148px_1fr_auto]">
                 <span className="num text-center text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
                 <span className="num hidden pl-4 text-[12px] text-muted sm:block">{r.when}</span>
-                <a href={explorer("tx", r.tx)} target="_blank" rel="noreferrer" className="pl-4 text-[14px] leading-6 text-ink no-underline hover:underline">
+                <a href={explorer("tx", r.tx)} target="_blank" rel="noreferrer" className="py-[11px] pl-4 text-[14px] leading-[22px] text-ink no-underline hover:underline sm:py-0">
                   {r.what}
                 </a>
                 <span className="hidden pl-4 sm:block">{r.paid ? <Stamp kind="paid" small /> : null}</span>

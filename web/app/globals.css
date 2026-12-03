@@ -104,6 +104,16 @@ a {
     repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--ruling) 43px, var(--ruling) 44px);
 }
 
+/* the same ruling from tablet width up; narrower rows wrap too often to sit on it */
+@media (min-width: 640px) {
+  .ruled-wide {
+    background-color: var(--stock);
+    background-image:
+      linear-gradient(to right, transparent 46px, var(--margin) 46px, var(--margin) 47px, transparent 47px),
+      repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--ruling) 43px, var(--ruling) 44px);
+  }
+}
+
 /* grid columns may shrink below their content, so wide rows truncate instead of pushing the page sideways */
 .grid > * {
   min-width: 0;

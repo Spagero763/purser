@@ -9,7 +9,7 @@ export function Pill({ address, label, tone = "ink" }: { address: string; label?
       href={explorer("address", address)}
       target="_blank"
       rel="noreferrer"
-      className={`num inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] no-underline transition-colors hover:bg-faint ${toneBorder[tone]}`}
+      className={`num inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12.5px] no-underline transition-colors hover:bg-faint ${toneBorder[tone]}`}
     >
       {label ? <span className="font-sans text-[12px] text-muted">{label}</span> : null}
       {short(address)}
