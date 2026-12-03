@@ -8,7 +8,7 @@ import { client, env, need } from "./env.js";
 
 const url = need("URL");
 const method = (env.METHOD ?? "GET").toUpperCase();
-const body = env.BODY;
+const body = env.BODY || undefined;
 const account = privateKeyToAccount(need("AGENT_KEY") as Hex);
 const purser = need("PURSER") as Address;
 
