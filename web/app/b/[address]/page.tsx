@@ -2,7 +2,7 @@
 
 import { notFound, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { type Address, type WalletClient, isAddress, parseUnits } from "viem";
+import { type Address, type WalletClient, formatUnits, isAddress, parseUnits } from "viem";
 import { Ask } from "@/components/ask";
 import { Pill } from "@/components/bits";
 import { Header } from "@/components/header";
@@ -19,12 +19,18 @@ export default function BudgetPage() {
   const [me, setMe] = useState<Address>();
   const [wallet, setWallet] = useState<WalletClient>();
   const [exists, setExists] = useState<boolean | null>(null);
+  const [terms, setTerms] = useState<{ unit: string; perPerson: number; paused: boolean }>();
 
   useEffect(() => {
-    client
-      .readContract({ address: budget, abi: budgetAbi, functionName: "owner" })
-      .then((o) => {
+    Promise.all([
+      client.readContract({ address: budget, abi: budgetAbi, functionName: "owner" }),
+      client.readContract({ address: budget, abi: budgetAbi, functionName: "slotsPerHuman" }),
+      client.readContract({ address: budget, abi: budgetAbi, functionName: "paused" }),
+      client.readContract({ address: budget, abi: budgetAbi, functionName: "rule", args: [TOKENS[0].address] }),
+    ])
+      .then(([o, perPerson, paused, rule]) => {
         setOwner(o);
+        setTerms({ unit: formatUnits(rule[1], 6), perPerson, paused });
         setExists(true);
       })
       .catch(() => setExists(false));
@@ -42,15 +48,32 @@ export default function BudgetPage() {
     <>
       <Header />
       <main className="shell pb-28 pt-12">
-        <p className="eyebrow mb-3 uppercase">Budget</p>
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <h1 className="display text-[40px] leading-tight sm:text-[52px]">
-            <Pill address={budget} />
-          </h1>
+        <p className="eyebrow mb-4">A Purser budget on Celo</p>
+        <h1 className="display max-w-[30ch] text-[36px] leading-[1.08] sm:text-[48px]">
+          {!terms ? (
+            <span className="text-muted">Reading the budget</span>
+          ) : terms.paused ? (
+            <>
+              Paused.<span className="text-muted"> It pays nobody until its owner resumes it.</span>
+            </>
+          ) : (
+            <>
+              Pays verified people only.
+              <span className="text-muted">
+                {" "}
+                Up to {terms.unit} USDC a payment, {words(terms.perPerson)} {terms.perPerson === 1 ? "payment" : "payments"} a person a day.
+              </span>
+            </>
+          )}
+        </h1>
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-[14px] text-muted">
+          <span className="flex items-center gap-2">
+            budget <Pill address={budget} />
+          </span>
           {owner ? (
-            <p className="text-[14px] text-muted">
-              owned by <Pill address={owner} />
-            </p>
+            <span className="flex items-center gap-2">
+              owner <Pill address={owner} />
+            </span>
           ) : null}
         </div>
 
@@ -58,7 +81,7 @@ export default function BudgetPage() {
           <p className="panel mt-10 p-6 text-[15px]">This address is not a Purser budget on Celo.</p>
         ) : (
           <>
-            <div className="mt-6 max-w-[560px]">
+            <div className="mt-10 max-w-[560px]">
               <p className="mb-2 text-[13px] text-muted">Would this budget pay an address right now?</p>
               <Ask budget={budget} />
             </div>
@@ -214,4 +237,8 @@ function Btn({ onClick, children, disabled }: { onClick: () => void; children: R
       {children}
     </button>
   );
+}
+
+function words(n: number) {
+  return ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][n] ?? String(n);
 }

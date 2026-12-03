@@ -90,6 +90,12 @@ a {
   margin-inline: auto;
 }
 
+@media (min-width: 768px) {
+  .shell {
+    width: min(1180px, 100% - 64px);
+  }
+}
+
 /* a ledger page: blue-grey ruling with a red margin rule */
 .ruled {
   background-color: var(--stock);
@@ -111,8 +117,8 @@ a {
 
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  font-size: 13px;
+  letter-spacing: 0.01em;
   color: var(--muted);
 }
 

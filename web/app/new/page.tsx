@@ -116,7 +116,7 @@ export default function NewBudget() {
     <>
       <Header />
       <main className="shell max-w-[620px] pb-28 pt-12">
-        <p className="eyebrow mb-3 uppercase">Open a budget</p>
+        <p className="eyebrow mb-3">Open a budget</p>
         <div className="mb-10 flex gap-1.5">
           {STEPS.map((s, i) => (
             <div key={s} className="flex-1">

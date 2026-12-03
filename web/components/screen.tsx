@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Address } from "viem";
-import { type Agent, loadAgents, personTag } from "@/lib/chain";
+import { type Agent, loadAgents, loadSome, personTag } from "@/lib/chain";
 import { Pill, Slots, Stamp } from "./bits";
 
 const UNIT = 0.05;
@@ -52,10 +52,12 @@ export function Screen() {
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [failed, setFailed] = useState(false);
+  const [registered, setRegistered] = useState<number>();
   const run = useRef(0);
 
   useEffect(() => {
-    loadAgents().then(setAgents, () => setFailed(true));
+    loadSome([150, 189, 190, 203]).then(setAgents, () => setFailed(true));
+    loadAgents().then((all) => setRegistered(all.length), () => {});
   }, []);
 
   const queue = useMemo(() => (agents ? requests(agents) : []), [agents]);
@@ -154,7 +156,7 @@ export function Screen() {
 
       <p className="border-t border-rule px-5 py-3 text-[12.5px] text-muted">
         Each name is checked live against the Self agent registry on Celo
-        {agents ? <span className="num"> ({agents.length} agents read just now)</span> : null}. Nothing is sent.
+        {registered ? <span className="num"> ({registered} agents registered)</span> : null}. Nothing is sent.
       </p>
     </div>
   );

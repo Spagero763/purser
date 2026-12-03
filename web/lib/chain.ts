@@ -2,8 +2,8 @@ import { type Address, createPublicClient, fallback, http, pad, parseAbi, parseA
 import { celo } from "viem/chains";
 
 export const REGISTRY: Address = "0xaC3DF9ABf80d0F5c020C06B04Cced27763355944";
-export const FACTORY = (process.env.NEXT_PUBLIC_FACTORY || undefined) as Address | undefined;
-export const BUDGET = (process.env.NEXT_PUBLIC_BUDGET || undefined) as Address | undefined;
+export const FACTORY = (process.env.NEXT_PUBLIC_FACTORY || "0xc8D4d845bA062B7cED2441A96DEDDEf420af2fB1") as Address;
+export const BUDGET = (process.env.NEXT_PUBLIC_BUDGET || "0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf") as Address;
 
 export const TOKENS = [
   { symbol: "USDC", address: "0xcebA9300f2b948710d2653dD7B07f33A8B32118C" as Address, decimals: 6 },
@@ -13,7 +13,7 @@ export const TOKENS = [
 export const client = createPublicClient({
   chain: celo,
   transport: fallback([http("https://forno.celo.org"), http("https://rpc.ankr.com/celo"), http("https://1rpc.io/celo")]),
-  batch: { multicall: true },
+  batch: { multicall: { batchSize: 4_096, wait: 16 } },
 });
 
 export const registryAbi = parseAbi([
@@ -69,8 +69,16 @@ export function loadAgents(): Promise<Agent[]> {
 
 const PAGE = 80;
 
-async function page(start: number): Promise<{ agents: Agent[]; last: number }> {
-  const ids = Array.from({ length: PAGE }, (_, i) => BigInt(start + i));
+// A handful of known ids, read in one call, for views that cannot wait for the full scan.
+export async function loadSome(ids: number[]): Promise<Agent[]> {
+  return (await read(ids.map(BigInt))).agents;
+}
+
+function page(start: number) {
+  return read(Array.from({ length: PAGE }, (_, i) => BigInt(start + i)));
+}
+
+async function read(ids: bigint[]): Promise<{ agents: Agent[]; last: number }> {
   const calls = ids.flatMap((id) =>
     (["ownerOf", "agentIdToAgentKey", "getHumanNullifier", "isProofFresh"] as const).map((functionName) => ({
       address: REGISTRY,
@@ -79,7 +87,7 @@ async function page(start: number): Promise<{ agents: Agent[]; last: number }> {
       args: [id],
     })),
   );
-  const out = await client.multicall({ contracts: calls, allowFailure: true });
+  const out = await client.multicall({ contracts: calls, allowFailure: true, batchSize: 16_384 });
   const agents: Agent[] = [];
   let last = 0;
   ids.forEach((id, i) => {

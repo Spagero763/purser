@@ -1,5 +1,17 @@
-import { BUDGET, FACTORY } from "@/lib/chain";
-import { Eyebrow, Heading, Pill } from "./bits";
+import { BUDGET, FACTORY, explorer } from "@/lib/chain";
+import { Eyebrow, Heading, Pill, Stamp } from "./bits";
+
+const onchain = [
+  { when: "2 Dec, 23:40 UTC", what: "Factory deployed, source verified", tx: "0xcaa986dafd3832b653350b0e02a93f32a4218e7f51e7aa63c0ecc567904a1b64" },
+  { when: "2 Dec, 23:40 UTC", what: "Budget opened with its key and rules in one call", tx: "0x0ee1c530ee3b4c74cf891a280b009be5d8f97c25d3fdbb58a1bda049a9848832" },
+  { when: "2 Dec, 23:40 UTC", what: "Topped up with 1.00 USDC, inside its daily limit", tx: "0x1dc9d1208d2cfb58143fedd0f99abc90467248194c2e9d32e7919165aaa18253" },
+  {
+    when: "3 Dec, 02:36 UTC",
+    what: "Paid 0.01 USDC to the owner of Self agent #203, settled by Celo's x402 facilitator, which paid the gas",
+    tx: "0x4a1c2a675a9d74aa8cead2a9f11dc46a693d4036935bc3eb73c94e9cceedc253",
+    paid: true,
+  },
+];
 
 const suites = [
   {
@@ -35,9 +47,28 @@ export function Proof() {
     <section id="proof" className="border-t border-rule py-28">
       <div className="shell">
         <Eyebrow>Proof</Eyebrow>
-        <Heading lead="34 tests against live Celo state." rest="Nothing mocked: the tokens and the registry are the ones on mainnet." />
+        <Heading lead="It has already paid someone." rest="On Celo mainnet, through the x402 path any agent uses." />
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-2">
+        <div className="panel mt-12 overflow-hidden">
+          <div className="flex items-baseline justify-between border-b border-rule px-5 py-3">
+            <h3 className="text-[15px] font-medium">On Celo mainnet</h3>
+            <span className="num text-[12px] text-muted">every line links to its transaction</span>
+          </div>
+          <ol className="ruled">
+            {onchain.map((r, i) => (
+              <li key={r.tx} className="grid min-h-[44px] grid-cols-[46px_1fr] items-center gap-y-1 py-2 pr-4 sm:grid-cols-[46px_148px_1fr_auto]">
+                <span className="num text-center text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
+                <span className="num hidden pl-4 text-[12px] text-muted sm:block">{r.when}</span>
+                <a href={explorer("tx", r.tx)} target="_blank" rel="noreferrer" className="pl-4 text-[14px] leading-6 text-ink no-underline hover:underline">
+                  {r.what}
+                </a>
+                <span className="hidden pl-4 sm:block">{r.paid ? <Stamp kind="paid" small /> : null}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
           {suites.map((s) => (
             <div key={s.name} className="panel p-6">
               <div className="flex items-baseline justify-between">

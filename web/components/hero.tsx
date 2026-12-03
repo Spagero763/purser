@@ -7,7 +7,7 @@ export function Hero() {
   return (
     <section className="shell grid items-start gap-12 pb-24 pt-14 lg:grid-cols-[1fr_1.05fr] lg:pt-20">
       <div>
-        <p className="eyebrow mb-6 uppercase">An on-chain budget for AI agents, on Celo</p>
+        <p className="eyebrow mb-6">An on-chain budget for AI agents, on Celo</p>
         <h1 className="display text-[44px] leading-[1.02] sm:text-[64px]">
           Your agent will pay whoever asks.
           <span className="text-muted"> Purser makes it pay people, and only so much each.</span>

@@ -64,7 +64,7 @@ export function Slots({ used, limit, tone = "person", size = 12 }: { used: numbe
 }
 
 export function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="eyebrow mb-4 uppercase">{children}</p>;
+  return <p className="eyebrow mb-4">{children}</p>;
 }
 
 export function Heading({ lead, rest }: { lead: string; rest?: string }) {

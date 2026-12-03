@@ -86,7 +86,7 @@ export function Live() {
   return (
     <section id="live" className="border-t border-rule py-28">
       <div className="shell">
-        <p className="eyebrow mb-4 uppercase">Live</p>
+        <p className="eyebrow mb-4">Live</p>
         <div className="flex flex-wrap items-end justify-between gap-6">
           <h2 className="display max-w-[20ch] text-[34px] leading-[1.08] sm:text-[46px]">
             A real budget on Celo.<span className="text-muted"> Every line here is on chain.</span>
