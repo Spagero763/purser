@@ -166,19 +166,36 @@ export async function resolvePayee(
     .catch(() => 0n);
   if (byKey !== 0n) candidates.push(byKey);
 
-  for (const agentId of candidates) {
-    const nullifier = await client.readContract({
-      address: purser,
-      abi: purserAbi,
-      functionName: "humanOf",
-      args: [agentId, payTo],
-    });
-    if (nullifier !== 0n) return { kind: "human", agentId, nullifier };
-  }
+  const tryAll = async (ids: bigint[]): Promise<Route | undefined> => {
+    for (const agentId of ids) {
+      const nullifier = await client.readContract({
+        address: purser,
+        abi: purserAbi,
+        functionName: "humanOf",
+        args: [agentId, payTo],
+      });
+      if (nullifier !== 0n) return { kind: "human", agentId, nullifier };
+    }
+  };
+  const found = (await tryAll(candidates)) ?? (await tryAll(await agentsOwnedBy(payTo).catch(() => [])));
+  if (found) return found;
 
   const slots = await client.readContract({ address: purser, abi: purserAbi, functionName: "serviceSlots", args: [payTo] });
   if (slots > 0) return { kind: "service" };
   throw new PurserRefusal("payee", `${payTo} has no verified human behind it and is not a listed service`);
+}
+
+// The registry cannot list an owner's agents, and many sellers are paid at the owner's address. Self agents
+// cannot be transferred, so their mint logs name the owner. This is only a hint: the budget re-checks
+// ownership and proof freshness on chain before it pays.
+export async function agentsOwnedBy(owner: Address, explorer = "https://celo.blockscout.com/api"): Promise<bigint[]> {
+  const topic = `0x${owner.slice(2).toLowerCase().padStart(64, "0")}`;
+  const url =
+    `${explorer}?module=logs&action=getLogs&address=${REGISTRY}&fromBlock=0&toBlock=latest` +
+    `&topic0=0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef&topic2=${topic}&topic0_2_opr=and`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  const body = (await res.json()) as { result?: { topics: Hex[] }[] };
+  return (Array.isArray(body.result) ? body.result : []).map((l) => BigInt(l.topics[3]));
 }
 
 export async function createPayment(opts: {
@@ -335,9 +352,11 @@ const encode = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64")
 const decode = <T>(v: string) => JSON.parse(Buffer.from(v, "base64").toString("utf8")) as T;
 
 // Wraps fetch so a 402 from an x402 seller is paid from the budget, never from the agent's own key.
+// The first offer in a token the budget allows is taken. `agentId` names the agent's ERC-8004
+// identity on the paid request, for sellers that write reputation for the agents that pay them.
 export function wrapFetch(
   fetchImpl: typeof fetch,
-  opts: { client: PublicClient; purser: Address; account: LocalAccount; assets?: Address[] },
+  opts: { client: PublicClient; purser: Address; account: LocalAccount; assets?: Address[]; agentId?: bigint | number },
 ): typeof fetch {
   return async (input, init) => {
     const first = await fetchImpl(input, init);
@@ -347,20 +366,33 @@ export function wrapFetch(
     const offer = header
       ? decode<{ accepts: Requirements[] }>(header)
       : ((await first.clone().json()) as { accepts: Requirements[] });
-    const allowed = (opts.assets ?? []).map((a) => a.toLowerCase());
-    const req = offer.accepts.find(
-      (r) =>
-        r.scheme === "exact" &&
-        r.network === NETWORK &&
-        (allowed.length === 0 || allowed.includes(r.asset.toLowerCase())),
-    );
+    const wanted = (opts.assets ?? []).map((a) => a.toLowerCase());
+    let req: Requirements | undefined;
+    for (const r of offer.accepts ?? []) {
+      if (r.scheme !== "exact" || r.network !== NETWORK) continue;
+      if (wanted.length && !wanted.includes(r.asset.toLowerCase())) continue;
+      const [allowed] = await opts.client.readContract({ address: opts.purser, abi: purserAbi, functionName: "rule", args: [r.asset] });
+      if (allowed) {
+        req = r;
+        break;
+      }
+    }
     if (!req) return first;
 
     const payload = await createPayment({ ...opts, requirements: req });
     const headers = new Headers(init?.headers);
     headers.set("payment-signature", encode(payload));
+    if (opts.agentId !== undefined) headers.set("x-8004-agent-id", opts.agentId.toString());
     return fetchImpl(input, { ...init, headers });
   };
+}
+
+// Adapts a Self Agent ID client (`new SelfAgent({ privateKey })` from @selfxyz/agent-sdk) into a fetch
+// that signs every request, for sellers that only serve agents with a verified person behind them.
+// Pass the result to wrapFetch: the seller checks the buyer's person, the budget checks the seller's.
+export function selfSigned(agent: { fetch(url: string, init?: RequestInit): Promise<Response> }): typeof fetch {
+  return ((input: string | URL | Request, init?: RequestInit) =>
+    agent.fetch(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, init)) as typeof fetch;
 }
 
 export async function verify(payload: PaymentPayload, facilitator = "https://api.x402.celo.org") {

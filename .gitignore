@@ -8,3 +8,4 @@ client/dist/
 .next/
 *.tsbuildinfo
 .vercel/
+.self/
