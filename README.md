@@ -1,0 +1,100 @@
+# Purser
+
+A budget your agent pays from that only pays verified people, and only so much each per day.
+
+On 18 March 2025 two replies were slipped into aixbt's queue and the agent sent 55.5 ETH, about $100,000, to a brand-new address ([tx](https://basescan.org/tx/0xddf07a87ec863b45fc91ea519acc7b6c318a6fdd49968d9a17aba8a0e135ee2a)). Nothing in the payment asked who was on the other end. A per-address limit would not have helped, because addresses are free.
+
+Purser asks who. The budget contract is the payer of every payment the agent makes. When a token moves money out of it, the token asks the budget whether the signature is valid, and the budget only says yes when:
+
+1. the payment was signed by a key the owner listed,
+2. a person verified with [Self](https://self.xyz) stands behind the payee, or the payee is a service the owner named,
+3. that person has not used up today's payments from this budget.
+
+All of a person's agents fold into one person, so registering more agents does not buy more payments.
+
+Site: the live budget, its ledger and a form to open your own.
+
+## On Celo mainnet
+
+| | Transaction |
+|---|---|
+| Factory deployed | [0xcaa9…1b64](https://celoscan.io/tx/0xcaa986dafd3832b653350b0e02a93f32a4218e7f51e7aa63c0ecc567904a1b64) |
+| Budget opened, key and rules set in the same call | [0x0ee1…8832](https://celoscan.io/tx/0x0ee1c530ee3b4c74cf891a280b009be5d8f97c25d3fdbb58a1bda049a9848832) |
+| Topped up with 1.00 USDC | [0x1dc9…8253](https://celoscan.io/tx/0x1dc9d1208d2cfb58143fedd0f99abc90467248194c2e9d32e7919165aaa18253) |
+| Paid 0.01 USDC to the owner of Self agent #203, settled by the Celo x402 facilitator | [0x4a1c…c253](https://celoscan.io/tx/0x4a1c2a675a9d74aa8cead2a9f11dc46a693d4036935bc3eb73c94e9cceedc253) |
+
+| Contract | Address |
+|---|---|
+| `PurserFactory` | [`0xc8D4d845bA062B7cED2441A96DEDDEf420af2fB1`](https://celo.blockscout.com/address/0xc8D4d845bA062B7cED2441A96DEDDEf420af2fB1) |
+| First budget | [`0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf`](https://celo.blockscout.com/address/0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf) |
+| Self agent registry (read only) | [`0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`](https://celo.blockscout.com/address/0xaC3DF9ABf80d0F5c020C06B04Cced27763355944) |
+
+Both Purser contracts are verified on Sourcify.
+
+## How it works
+
+USDC and USD₮ on Celo implement EIP-3009 `transferWithAuthorization`. When `from` is a contract, they call its ERC-1271 `isValidSignature` instead of recovering an EOA signature. The budget is that contract.
+
+The signature the agent hands over is not a plain signature. It is `abi.encode(payment, agentSignature)`, where `payment` names the token, payee, amount, time window, Self agent id and slot. `isValidSignature` rebuilds the token's EIP-712 digest from those fields and compares it with the digest the token asked about, so a relayer cannot change the payee, the amount or the window without the check failing.
+
+The daily count lives in the token's own nonce. For a person the nonce is `keccak256(abi.encode(day, personNullifier, slot))`, and slots run from 0 to the daily limit. A used nonce cannot be used twice, so the token enforces the count and the budget writes nothing during a payment. `isValidSignature` is a view.
+
+There is no path that validates a bare digest, so the token's `permit` and `cancelAuthorization` can never be signed against a budget.
+
+A refusal reverts the transfer itself. There is no approval step or second call for an agent to skip.
+
+## Use it from an agent
+
+```ts
+import { wrapFetch } from "purser";
+
+const pay = wrapFetch(fetch, {
+  client,            // a viem public client on Celo
+  purser: "0x…",     // your budget
+  account: agentKey, // the key your agent signs with
+});
+
+const res = await pay("https://seller.example/api/answer");
+```
+
+When a seller answers 402, the wrapper finds the person behind the seller, picks today's next free slot, signs the payment and retries with the `payment-signature` header. If the budget would refuse, it throws a `PurserRefusal` with the reason before anything is signed. A seller can name its Self agent with `extra.selfAgentId`; without it the wrapper tries the pay-to address as an agent key, then as a listed service.
+
+## Open a budget
+
+From the site, three wallet signatures: open, allow, fund. Or from Foundry:
+
+```sh
+SPENDER=0xYourAgentKey FEED=1000000 forge script script/Deploy.s.sol \
+  --rpc-url https://forno.celo.org --account <keystore> --sender <owner> --broadcast
+```
+
+`UNIT`, `CEILING`, `FEED_PER_DAY`, `SLOTS` and `TOKEN` (USDC or USDT) set the rules. Pass `FACTORY` to reuse the deployed factory.
+
+The owner can add or remove agent keys, name services and give them their own daily count, change the limits, pause, and withdraw. Top-ups are capped per day and by a ceiling, so a mistake or an automated top-up cannot put more in reach of the agent than the owner chose.
+
+## Tests
+
+```sh
+forge test
+```
+
+The tests run on a fork of Celo mainnet at block 83,898,000 with the real tokens, the real registry and real agents: #203 and #189 belong to one person, #150 and #190 to two others, #170 was burned. 30 fork tests and 4 invariants, which hold over random sequences of good and bad payments, rogue keys and top-ups across several days:
+
+- no person is paid past their day, in either token
+- nothing reaches an address with no person behind it
+- the balance is always what came in minus what was paid
+- the balance never passes the ceiling
+
+Set `CELO_RPC` if forno rate-limits you.
+
+`client/` holds the TypeScript client. `npm run prove` signs a payment from the budget in `.env` and sends it to the facilitator's `/verify`; `SETTLE=1` settles it.
+
+`web/` is the site, a Next.js app that reads everything from the chain.
+
+## Limits
+
+- Works with tokens that check ERC-1271 inside `transferWithAuthorization`. On Celo that is USDC and USD₮. Tokens without EIP-3009 cannot use it.
+- Purser caps what one verified person can receive. It does not judge whether that person is selling something worth buying.
+- A payee needs a Self agent with a fresh proof, or a place on the owner's service list. Payments to anyone else are refused, by design.
+- Days are UTC. A payment window must sit inside one day and is at most ten minutes.
+- The contracts have not been audited. Keep budgets small.
