@@ -1,9 +1,13 @@
+import { toDataSuffix } from "@celo/attribution-tags";
 import {
   type Address,
   type Hex,
   type LocalAccount,
   type PublicClient,
+  type WalletClient,
+  concat,
   encodeAbiParameters,
+  encodeFunctionData,
   pad,
 } from "viem";
 
@@ -264,6 +268,67 @@ export async function createPayment(opts: {
       },
     },
   };
+}
+
+const tokenAbi = [
+  {
+    type: "function",
+    name: "transferWithAuthorization",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "from", type: "address" },
+      { name: "to", type: "address" },
+      { name: "value", type: "uint256" },
+      { name: "validAfter", type: "uint256" },
+      { name: "validBefore", type: "uint256" },
+      { name: "nonce", type: "bytes32" },
+      { name: "signature", type: "bytes" },
+    ],
+    outputs: [],
+  },
+] as const;
+
+// Pays a person straight from the budget, with the agent's own key sending the transfer: the agent pays
+// the gas, and the owner's attribution tag rides at the end of the calldata where tag readers look.
+// The budget answers exactly as it does for an x402 payment; only the sender changes.
+export async function payDirect(opts: {
+  client: PublicClient;
+  wallet: WalletClient;
+  account: LocalAccount;
+  purser: Address;
+  token: Address;
+  to: Address;
+  amount: bigint;
+  agentId?: bigint | number;
+  tag?: string;
+}): Promise<Hex> {
+  const { client, wallet, account, purser, token, to, amount, tag } = opts;
+  const payload = await createPayment({
+    client,
+    purser,
+    account,
+    requirements: {
+      scheme: "exact",
+      network: NETWORK,
+      amount: amount.toString(),
+      asset: token,
+      payTo: to,
+      maxTimeoutSeconds: 300,
+      extra: opts.agentId === undefined ? undefined : { selfAgentId: opts.agentId.toString() },
+    },
+  });
+  const a = payload.payload.authorization;
+  const call = encodeFunctionData({
+    abi: tokenAbi,
+    functionName: "transferWithAuthorization",
+    args: [a.from, a.to, BigInt(a.value), BigInt(a.validAfter), BigInt(a.validBefore), a.nonce, payload.payload.signature],
+  });
+  return wallet.sendTransaction({
+    account,
+    chain: wallet.chain,
+    to: token,
+    data: tag ? concat([call, toDataSuffix(tag) as Hex]) : call,
+  });
 }
 
 const encode = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64");

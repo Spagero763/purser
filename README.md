@@ -59,6 +59,24 @@ const res = await pay("https://seller.example/api/answer");
 
 When a seller answers 402, the wrapper finds the person behind the seller, picks today's next free slot, signs the payment and retries with the `payment-signature` header. If the budget would refuse, it throws a `PurserRefusal` with the reason before anything is signed. A seller can name its Self agent with `extra.selfAgentId`; without it the wrapper tries the pay-to address as an agent key, then as a listed service.
 
+To pay a person directly, without a seller or a facilitator, the agent can send the transfer itself:
+
+```ts
+import { payDirect } from "purser";
+
+const hash = await payDirect({
+  client, wallet, account: agentKey,
+  purser: "0x…",
+  token: USDC,
+  to: "0x…",          // a Self agent, or its owner
+  agentId: 150,       // optional hint
+  amount: 10_000n,    // 0.01 USDC
+  tag: "your_code",   // optional ERC-8021 attribution code, appended to the calldata
+});
+```
+
+The budget runs the same checks; the only difference is that the agent's key submits the transaction and pays the gas. `npm run pay` and `npm run register` (the agent's ERC-8004 identity) in `client/` read the key and code from `.env`.
+
 ## Open a budget
 
 From the site, three wallet signatures: open, allow, fund. Or from Foundry:
