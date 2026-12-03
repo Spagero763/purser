@@ -11,6 +11,13 @@ const onchain = [
     tx: "0x4a1c2a675a9d74aa8cead2a9f11dc46a693d4036935bc3eb73c94e9cceedc253",
     paid: true,
   },
+  { when: "3 Dec, 03:32 UTC", what: "The agent registered its ERC-8004 identity, #10221, from its own key", tx: "0xf090f3d5433d273e282b0861fd2a21928b8ea58de77d9516a47c6b201f88e336" },
+  {
+    when: "3 Dec, 06:20 UTC",
+    what: "Bought a domain audit from PrimeSentinel for 0.01 USDC. The seller checked the agent's person (Self agent #248); the budget checked the seller's (#241)",
+    tx: "0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668",
+    paid: true,
+  },
 ];
 
 const suites = [

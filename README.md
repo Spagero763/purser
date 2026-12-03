@@ -22,6 +22,8 @@ Site: [purser-sigma.vercel.app](https://purser-sigma.vercel.app), with the live 
 | Budget opened, key and rules set in the same call | [0x0ee1…8832](https://celoscan.io/tx/0x0ee1c530ee3b4c74cf891a280b009be5d8f97c25d3fdbb58a1bda049a9848832) |
 | Topped up with 1.00 USDC | [0x1dc9…8253](https://celoscan.io/tx/0x1dc9d1208d2cfb58143fedd0f99abc90467248194c2e9d32e7919165aaa18253) |
 | Paid 0.01 USDC to the owner of Self agent #203, settled by the Celo x402 facilitator | [0x4a1c…c253](https://celoscan.io/tx/0x4a1c2a675a9d74aa8cead2a9f11dc46a693d4036935bc3eb73c94e9cceedc253) |
+| The agent registered its ERC-8004 identity, #10221, from its own key | [0xf090…e336](https://celoscan.io/tx/0xf090f3d5433d273e282b0861fd2a21928b8ea58de77d9516a47c6b201f88e336) |
+| Bought a domain audit from PrimeSentinel for 0.01 USDC. The seller checked the agent's person (Self agent #248); the budget checked the seller's (#241) | [0xa0b1…f668](https://celoscan.io/tx/0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668) |
 
 | Contract | Address |
 |---|---|
