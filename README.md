@@ -12,7 +12,7 @@ Purser asks who. The budget contract is the payer of every payment the agent mak
 
 All of a person's agents fold into one person, so registering more agents does not buy more payments.
 
-Site: the live budget, its ledger and a form to open your own.
+Site: [purser-sigma.vercel.app](https://purser-sigma.vercel.app), with the live budget, its ledger and a form to open your own.
 
 ## On Celo mainnet
 
