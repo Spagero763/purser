@@ -4,10 +4,30 @@
   "description": "Pays for an agent from an on-chain budget on Celo that only pays people verified with Self, and only a few times a day each. The budget is the payer; the token asks it before every transfer.",
   "image": "https://purser-sigma.vercel.app/mark.png",
   "services": [
-    { "name": "web", "endpoint": "https://purser-sigma.vercel.app" },
-    { "name": "budget", "endpoint": "https://purser-sigma.vercel.app/b/0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf" },
-    { "name": "source", "endpoint": "https://github.com/Spagero763/purser" }
+    {
+      "name": "web",
+      "endpoint": "https://purser-sigma.vercel.app"
+    },
+    {
+      "name": "budget",
+      "endpoint": "https://purser-sigma.vercel.app/b/0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf"
+    },
+    {
+      "name": "source",
+      "endpoint": "https://github.com/Spagero763/purser"
+    }
   ],
-  "budget": { "chainId": 42220, "address": "0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf" },
-  "supportedTrust": ["reputation"]
+  "budget": {
+    "chainId": 42220,
+    "address": "0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf"
+  },
+  "supportedTrust": [
+    "reputation"
+  ],
+  "registrations": [
+    {
+      "agentId": 10221,
+      "agentRegistry": "eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    }
+  ]
 }
