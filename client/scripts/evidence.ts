@@ -16,6 +16,7 @@ const payments: { what: string; tx: Hex; agent: bigint }[] = [
   { what: "first payment", tx: "0x4a1c2a675a9d74aa8cead2a9f11dc46a693d4036935bc3eb73c94e9cceedc253", agent: 203n },
   { what: "PrimeSentinel audit", tx: "0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668", agent: 241n },
   { what: "PrimeSentinel re-audit", tx: "0xd1447c2fcbb871b67b0f203694ddbc9730d659bf420b8181330fa5510e03ba35", agent: 241n },
+  { what: "live budget, audit", tx: "0x99909fa18530b36e0f94f7cc6d2e71d6b4169a228bf029d9f7a2c36e2f1eb88c", agent: 241n },
 ];
 
 for (const p of payments) {

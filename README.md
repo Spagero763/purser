@@ -33,15 +33,16 @@ CI runs the same tests against `forno.celo.org` with no secret, so a public endp
 | A person vouched for by any provider other than Self's own is refused, even one Self approved | `test_refusesPersonVouchedForByAnotherProvider` | |
 | If Self withdraws its provider, payments stop, though the registry still calls the agents verified | `test_refusesOnceSelfWithdrawsTheProvider` | |
 | Purser's own agent, #248, is verified, and is the same person as #203 and #189 | `test_purserAgentIsOnePersonWithTheTestAgents` | [registry](https://celo.blockscout.com/address/0xaC3DF9ABf80d0F5c020C06B04Cced27763355944) |
-| A seller that checks its buyer with Self Agent ID sold to it, and the budget checked that seller | `test_paysEachSellerUpToTheirOwnCap` | [0xa0b1…f668](https://celoscan.io/tx/0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668), [0xd144…ba35](https://celoscan.io/tx/0xd1447c2fcbb871b67b0f203694ddbc9730d659bf420b8181330fa5510e03ba35) |
+| A seller that checks its buyer with Self Agent ID sold to it, and the budget checked that seller | `test_paysEachSellerUpToTheirOwnCap` | [0xa0b1…f668](https://celoscan.io/tx/0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668), [0xd144…ba35](https://celoscan.io/tx/0xd1447c2fcbb871b67b0f203694ddbc9730d659bf420b8181330fa5510e03ba35), [0x9990…b88c](https://celoscan.io/tx/0x99909fa18530b36e0f94f7cc6d2e71d6b4169a228bf029d9f7a2c36e2f1eb88c) from the live budget |
 | Purser's own service answers only agents verified with Self | `curl` below gets 401 | |
 
-`npm run evidence` prints, for each payment, the token, the budget it left, the address it reached and the Self agent that address belongs to:
+`npm run evidence` prints, for each payment, the token, the budget it left (`0x6a0A…` is the first, `0x45c5…` the live one), the address it reached and the Self agent that address belongs to:
 
 ```
 first payment            success 0.01 of 0xceba93… from 0x6a0A6e… to 0x242C49… = owner of Self agent #203, person 21F0F6
 PrimeSentinel audit      success 0.01 of 0xceba93… from 0x6a0A6e… to 0xFbA7EB… = owner of Self agent #241, person 2799FB
 PrimeSentinel re-audit   success 0.01 of 0xceba93… from 0x6a0A6e… to 0xFbA7EB… = owner of Self agent #241, person 2799FB
+live budget, audit       success 0.01 of 0xceba93… from 0x45c59a… to 0xFbA7EB… = owner of Self agent #241, person 2799FB
 ```
 
 ## The agents named here
@@ -97,6 +98,7 @@ An agent signing with a key Self does not know gets `{"error":"Agent not verifie
 | Deployed the current factory, whose budgets also check that Self's own provider vouched for the person | [0x3256…6fef](https://celoscan.io/tx/0x3256a2b1e9790035b18abc95f9a63001d65b90b33cb0822b98496218989a6fef) |
 | Opened the live budget from it, same key and rules | [0x4dfd…6b32](https://celoscan.io/tx/0x4dfd9e62827ee22150b22f43d05516fd4319e3a41f60635206f11e37a8cd6b32) |
 | Topped it up with 1.00 USDC | [0x16ad…bf43](https://celoscan.io/tx/0x16ad66e724f0890edff3f29c5de172304f15608ca9c0b003e572271c8520bf43) |
+| The live budget's first payment: another PrimeSentinel audit, 0.01 USDC, after checking that Self's own provider vouched for the seller. Score 80, threshold 70 | [0x9990…b88c](https://celoscan.io/tx/0x99909fa18530b36e0f94f7cc6d2e71d6b4169a228bf029d9f7a2c36e2f1eb88c) |
 
 | Contract | Address |
 |---|---|

@@ -25,6 +25,12 @@ const onchain = [
     tx: "0x3256a2b1e9790035b18abc95f9a63001d65b90b33cb0822b98496218989a6fef",
   },
   { when: "4 Dec, 01:57 UTC", what: "The live budget opened from it and topped up with 1.00 USDC", tx: "0x4dfd9e62827ee22150b22f43d05516fd4319e3a41f60635206f11e37a8cd6b32" },
+  {
+    when: "4 Dec, 02:12 UTC",
+    what: "Its first payment: another audit from PrimeSentinel, after the budget confirmed Self's own provider vouched for the seller",
+    tx: "0x99909fa18530b36e0f94f7cc6d2e71d6b4169a228bf029d9f7a2c36e2f1eb88c",
+    paid: true,
+  },
 ];
 
 const suites = [
