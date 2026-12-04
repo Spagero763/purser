@@ -71,7 +71,7 @@ abstract contract Base is Test {
     uint256 internal roguePk = 0xB0B;
 
     function _deploy() internal {
-        vm.createSelectFork(vm.envOr("CELO_RPC", string("https://forno.celo.org")), FORK_BLOCK);
+        vm.createSelectFork(vm.envOr("CELO_RPC", string("https://forno.celo.org")), _forkBlock());
         vm.warp((block.timestamp / 1 days + 1) * 1 days + 12 hours);
 
         purser = new Purser(REGISTRY, owner, SLOTS, WINDOW, new address[](0), new Purser.Setup[](0));
@@ -90,6 +90,10 @@ abstract contract Base is Test {
         purser.feed(address(USDT), 1_000_000);
         purser.feed(address(USDC), 1_000_000);
         vm.stopPrank();
+    }
+
+    function _forkBlock() internal pure virtual returns (uint256) {
+        return FORK_BLOCK;
     }
 
     function _today() internal view returns (uint256) {

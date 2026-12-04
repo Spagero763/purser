@@ -14,6 +14,56 @@ All of a person's agents fold into one person, so registering more agents does n
 
 Site: [purser-sigma.vercel.app](https://purser-sigma.vercel.app), with the live budget, its ledger and a form to open your own.
 
+## Check it yourself
+
+```sh
+git clone https://github.com/Spagero763/purser && cd purser
+forge test    # 40 tests against a fork of Celo mainnet: real tokens, real Self registry, real agents
+```
+
+Set `CELO_RPC` if forno rate-limits you. Each claim, and where it is shown:
+
+| Claim | Test | On chain |
+|---|---|---|
+| The budget pays a person verified with Self | `test_paysVerifiedPayee_usdc` | [0x4a1c…c253](https://celoscan.io/tx/0x4a1c2a675a9d74aa8cead2a9f11dc46a693d4036935bc3eb73c94e9cceedc253) |
+| It refuses an address with no person behind it | `test_refusesPayeeWithoutHuman` | |
+| All of one person's agents share one daily allowance | `test_twoAgentsOfOnePersonShareTheCap` | |
+| A proof that has gone stale stops payment | `test_refusesOnceTheProofGoesStale` | |
+| Every agent here was verified through Self's own approved provider | `test_everyAgentCameThroughSelfsApprovedProvider` | |
+| Purser's own agent, #248, is verified, and is the same person as #203 and #189 | `test_purserAgentIsOnePersonWithTheTestAgents` | [registry](https://celo.blockscout.com/address/0xaC3DF9ABf80d0F5c020C06B04Cced27763355944) |
+| A seller that checks its buyer with Self Agent ID sold to it, and the budget checked that seller | `test_paysEachSellerUpToTheirOwnCap` | [0xa0b1…f668](https://celoscan.io/tx/0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668), [0xd144…ba35](https://celoscan.io/tx/0xd1447c2fcbb871b67b0f203694ddbc9730d659bf420b8181330fa5510e03ba35) |
+
+## The agents named here
+
+| Self agent | Who | Role |
+|---|---|---|
+| #248 | Purser's own agent. Key `0x65De…94D8`, owner `0x78c5…6D5E` (the agent wallet) | The buyer. Signs its requests with Self Agent ID so sellers that serve verified buyers only will sell to it |
+| #203, #189 | Earlier agents of the same person as #248 | Payees in the fork tests and in the first live payment |
+| #241 | PrimeSentinel, another person | Sold the two audits |
+| #231, #211 | Upswing and Bhav, two more people | Sellers the client has quoted |
+| #150, #190 | Two other people | Payees in the fork tests |
+| #170 | Burned | Must be refused |
+
+ERC-8004 #10221 is a different registry: the agent's identity in the ERC-8004 identity registry, owned by the same agent wallet.
+
+## Self Agent ID on both sides
+
+| | What Self's docs describe for a service | What Purser does |
+|---|---|---|
+| Who is checked | The agent calling an API | The person who would receive the money |
+| Where | The seller's server checks the request signature, then looks the agent up in the registry | On chain, inside the token's call to the budget's `isValidSignature` |
+| What a failure does | The API answers 401 | The transfer reverts |
+| In this repo | `selfSigned` in [`client/src/index.ts`](client/src/index.ts) signs requests as agent #248 through `@selfxyz/agent-sdk`; [`client/scripts/buy.ts`](client/scripts/buy.ts) uses it | `_human` in [`src/Purser.sol`](src/Purser.sol) reads the agent key or owner, `isVerifiedAgent`, `isProofFresh` and `getHumanNullifier` |
+
+The buyer side, the command that bought the audits above:
+
+```sh
+cd client
+URL=<seller endpoint> [METHOD=POST BODY=<json>] npm run buy    # SELF_AGENT_KEY in .env signs as #248
+```
+
+Purser's agent is checked by the seller; the seller is checked by the budget. Neither side takes the other's word for it.
+
 ## On Celo mainnet
 
 | | Transaction |
@@ -23,7 +73,8 @@ Site: [purser-sigma.vercel.app](https://purser-sigma.vercel.app), with the live 
 | Topped up with 1.00 USDC | [0x1dc9…8253](https://celoscan.io/tx/0x1dc9d1208d2cfb58143fedd0f99abc90467248194c2e9d32e7919165aaa18253) |
 | Paid 0.01 USDC to the owner of Self agent #203, settled by the Celo x402 facilitator | [0x4a1c…c253](https://celoscan.io/tx/0x4a1c2a675a9d74aa8cead2a9f11dc46a693d4036935bc3eb73c94e9cceedc253) |
 | The agent registered its ERC-8004 identity, #10221, from its own key | [0xf090…e336](https://celoscan.io/tx/0xf090f3d5433d273e282b0861fd2a21928b8ea58de77d9516a47c6b201f88e336) |
-| Bought a domain audit from PrimeSentinel for 0.01 USDC. The seller checked the agent's person (Self agent #248); the budget checked the seller's (#241) | [0xa0b1…f668](https://celoscan.io/tx/0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668) |
+| Bought a domain audit from PrimeSentinel for 0.01 USDC. The seller checked the agent's person (Self agent #248); the budget checked the seller's (#241). The audit found missing security headers on this site | [0xa0b1…f668](https://celoscan.io/tx/0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668) |
+| Bought the re-audit after the headers were added. It passed | [0xd144…ba35](https://celoscan.io/tx/0xd1447c2fcbb871b67b0f203694ddbc9730d659bf420b8181330fa5510e03ba35) |
 
 | Contract | Address |
 |---|---|
@@ -98,7 +149,9 @@ The owner can add or remove agent keys, name services and give them their own da
 forge test
 ```
 
-The tests run on a fork of Celo mainnet at block 83,898,000 with the real tokens, the real registry and real agents: #203 and #189 belong to one person, #150 and #190 to two others, #170 was burned. 30 fork tests and 4 invariants, which hold over random sequences of good and bad payments, rogue keys and top-ups across several days:
+The tests run on a fork of Celo mainnet with the real tokens, the real registry and real agents. Most run at block 83,898,000: #203 and #189 belong to one person, #150 and #190 to two others, #170 was burned. `Identity.fork.t.sol` runs at block 84,446,000, after Purser's own agent was registered and bought from PrimeSentinel. It reads every agent in the table above, then moves time to the end of PrimeSentinel's proof and checks the budget stops paying them while it still pays someone whose proof is fresh.
+
+36 fork tests and 4 invariants. The invariants hold over random sequences of good and bad payments, rogue keys and top-ups across several days:
 
 - no person is paid past their day, in either token
 - nothing reaches an address with no person behind it
@@ -116,5 +169,6 @@ Set `CELO_RPC` if forno rate-limits you.
 - Works with tokens that check ERC-1271 inside `transferWithAuthorization`. On Celo that is USDC and USD₮. Tokens without EIP-3009 cannot use it.
 - Purser caps what one verified person can receive. It does not judge whether that person is selling something worth buying.
 - A payee needs a Self agent with a fresh proof, or a place on the owner's service list. Payments to anyone else are refused, by design.
+- Purser trusts the registry on who may verify people. The registry only registers an agent through a provider Self has approved, and today the only one is Self's own (both are tested). If Self later withdrew a provider, agents it had verified would still be paid until their proof expired. The next version of the contract checks `isApprovedProvider(getProofProvider(id))` as well.
 - Days are UTC. A payment window must sit inside one day and is at most ten minutes.
 - The contracts have not been audited. Keep budgets small.
