@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { type Address, formatUnits } from "viem";
-import { type Agent, BUDGET, TOKENS, budgetAbi, client, erc20Abi, explorer, loadAgents, personTag, today } from "@/lib/chain";
+import { type Agent, BUDGET, FIRST_BUDGET, TOKENS, budgetAbi, client, erc20Abi, explorer, loadAgents, personTag, today } from "@/lib/chain";
 import { type Entry, loadLedger } from "@/lib/ledger";
 import { Pill, Slots, Stamp } from "./bits";
 
@@ -12,11 +12,11 @@ type State = {
   perPerson: number;
   unit: string;
   paused: boolean;
-  entries: Entry[];
+  entries: (Entry & { earlier?: boolean })[];
   people: { tag: string; nullifier: bigint; used: number; agents: Agent[] }[];
 };
 
-export function useBudget(budget?: Address) {
+export function useBudget(budget?: Address, earlier?: Address) {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState(false);
 
@@ -25,19 +25,21 @@ export function useBudget(budget?: Address) {
     let stop = false;
     async function load() {
       try {
-        const [agents, entries, perPerson, paused, rule, ...balances] = await Promise.all([
+        const [agents, own, before, perPerson, paused, rule, ...balances] = await Promise.all([
           loadAgents(),
           loadLedger(budget!).catch(() => [] as Entry[]),
+          earlier ? loadLedger(earlier).catch(() => [] as Entry[]) : Promise.resolve([] as Entry[]),
           client.readContract({ address: budget!, abi: budgetAbi, functionName: "slotsPerHuman" }),
           client.readContract({ address: budget!, abi: budgetAbi, functionName: "paused" }),
           client.readContract({ address: budget!, abi: budgetAbi, functionName: "rule", args: [TOKENS[0].address] }),
           ...TOKENS.map((t) => client.readContract({ address: t.address, abi: erc20Abi, functionName: "balanceOf", args: [budget!] })),
         ]);
 
+        const entries: (Entry & { earlier?: boolean })[] = [...own, ...before.map((e) => ({ ...e, earlier: true }))].sort((a, b) => b.time - a.time);
         const dayStart = Number(today()) * 86400 * 1000;
         const byPerson = new Map<bigint, Agent[]>();
         for (const e of entries) {
-          if (e.kind !== "paid" || e.time < dayStart) continue;
+          if (e.kind !== "paid" || e.earlier || e.time < dayStart) continue;
           const lower = e.counterparty.toLowerCase();
           const agent = agents.find((a) => a.owner.toLowerCase() === lower || a.key.toLowerCase() === lower);
           if (agent && agent.nullifier !== 0n) byPerson.set(agent.nullifier, agents.filter((a) => a.nullifier === agent.nullifier));
@@ -93,14 +95,14 @@ export function Live() {
           </h2>
           {BUDGET ? <Pill address={BUDGET} label="budget" /> : null}
         </div>
-        <BudgetView budget={BUDGET} />
+        <BudgetView budget={BUDGET} earlier={FIRST_BUDGET} />
       </div>
     </section>
   );
 }
 
-export function BudgetView({ budget }: { budget?: Address }) {
-  const { state, error } = useBudget(budget);
+export function BudgetView({ budget, earlier }: { budget?: Address; earlier?: Address }) {
+  const { state, error } = useBudget(budget, earlier);
   return (
     <>
         {!budget ? (
@@ -162,7 +164,8 @@ export function BudgetView({ budget }: { budget?: Address }) {
                       <span className="flex min-w-0 items-center gap-2 pl-4">
                         <Pill address={e.counterparty} tone={e.kind === "paid" ? "person" : "ink"} />
                         <a href={explorer("tx", e.hash)} target="_blank" rel="noreferrer" className="num truncate text-[12px] text-muted">
-                          {e.kind === "fed" ? "topped up" : e.kind === "out" ? "withdrawn" : "paid"} · {when(e.time)}
+                          {e.kind === "fed" ? "topped up" : e.kind === "out" ? "withdrawn" : "paid"}
+                          {e.earlier ? " · first budget" : ""} · {when(e.time)}
                         </a>
                       </span>
                       <span className="flex items-center gap-3">

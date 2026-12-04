@@ -10,7 +10,7 @@
     },
     {
       "name": "budget",
-      "endpoint": "https://purser-sigma.vercel.app/b/0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf"
+      "endpoint": "https://purser-sigma.vercel.app/b/0x45c59ac5a310BdfcC42164d2F8245644aFc3B01e"
     },
     {
       "name": "source",
@@ -19,7 +19,7 @@
   ],
   "budget": {
     "chainId": 42220,
-    "address": "0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf"
+    "address": "0x45c59ac5a310BdfcC42164d2F8245644aFc3B01e"
   },
   "supportedTrust": [
     "reputation"

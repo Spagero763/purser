@@ -1,4 +1,4 @@
-import { BUDGET, FACTORY, explorer } from "@/lib/chain";
+import { BUDGET, FACTORY, FIRST_BUDGET, explorer } from "@/lib/chain";
 import { Eyebrow, Heading, Pill, Stamp } from "./bits";
 
 const onchain = [
@@ -18,13 +18,20 @@ const onchain = [
     tx: "0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668",
     paid: true,
   },
+  { when: "3 Dec, 06:26 UTC", what: "The audit had found missing security headers on this site. Fixed, then the re-audit passed", tx: "0xd1447c2fcbb871b67b0f203694ddbc9730d659bf420b8181330fa5510e03ba35", paid: true },
+  {
+    when: "4 Dec, 01:57 UTC",
+    what: "A new factory, whose budgets also check that Self's own provider vouched for the person, source verified",
+    tx: "0x3256a2b1e9790035b18abc95f9a63001d65b90b33cb0822b98496218989a6fef",
+  },
+  { when: "4 Dec, 01:57 UTC", what: "The live budget opened from it and topped up with 1.00 USDC", tx: "0x4dfd9e62827ee22150b22f43d05516fd4319e3a41f60635206f11e37a8cd6b32" },
 ];
 
 const suites = [
   {
     name: "On a fork of Celo",
-    count: 30,
-    body: "Real USDC and USD₮, the real Self registry, real agents: #203 and #189 belong to one person, #150 and #190 to two others, #170 was burned. Pinned to block 83,898,000.",
+    count: 38,
+    body: "Real USDC and USD₮, the real Self registry, real agents: #203 and #189 belong to one person, #150 and #190 to two others, #170 was burned. Purser's own agent, #248, and the sellers it bought from are read at a later block.",
     cases: [
       "a verified person is paid, in both tokens, through the token's own transfer",
       "no person, a burned agent, or an owner that does not match: refused inside the transfer",
@@ -34,6 +41,8 @@ const suites = [
       "windows that cross midnight or run long are refused",
       "a malleable signature and a removed key are refused",
       "a budget opened from the factory is configured in the same call",
+      "a seller whose proof expires is refused by name, on a day with unused slots",
+      "a person vouched for by any provider but Self's is refused, and every payment stops if Self withdraws its provider",
     ],
   },
   {
@@ -98,7 +107,8 @@ export function Proof() {
         <div className="mt-6 flex flex-wrap items-center gap-3 text-[14px]">
           <span className="text-muted">Contracts</span>
           {FACTORY ? <Pill address={FACTORY} label="factory" /> : <span className="num text-[13px] text-muted">factory: deploying</span>}
-          {BUDGET ? <Pill address={BUDGET} label="first budget" /> : null}
+          {BUDGET ? <Pill address={BUDGET} label="live budget" /> : null}
+          <Pill address={FIRST_BUDGET} label="first budget" />
           <a href="https://github.com/Spagero763/purser" className="ml-auto" target="_blank" rel="noreferrer">
             Source and tests
           </a>

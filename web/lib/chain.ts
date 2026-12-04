@@ -2,8 +2,10 @@ import { type Address, createPublicClient, fallback, http, pad, parseAbi, parseA
 import { celo } from "viem/chains";
 
 export const REGISTRY: Address = "0xaC3DF9ABf80d0F5c020C06B04Cced27763355944";
-export const FACTORY = (process.env.NEXT_PUBLIC_FACTORY || "0xc8D4d845bA062B7cED2441A96DEDDEf420af2fB1") as Address;
-export const BUDGET = (process.env.NEXT_PUBLIC_BUDGET || "0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf") as Address;
+export const FACTORY = (process.env.NEXT_PUBLIC_FACTORY || "0x58E779587674DCe7724aF85b37eE50a9c88244c8") as Address;
+export const BUDGET = (process.env.NEXT_PUBLIC_BUDGET || "0x45c59ac5a310BdfcC42164d2F8245644aFc3B01e") as Address;
+// Opened before the provider check; the payments in the proof list came from it.
+export const FIRST_BUDGET: Address = "0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf";
 
 export const TOKENS = [
   { symbol: "USDC", address: "0xcebA9300f2b948710d2653dD7B07f33A8B32118C" as Address, decimals: 6 },

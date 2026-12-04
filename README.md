@@ -94,14 +94,19 @@ An agent signing with a key Self does not know gets `{"error":"Agent not verifie
 | The agent registered its ERC-8004 identity, #10221, from its own key | [0xf090…e336](https://celoscan.io/tx/0xf090f3d5433d273e282b0861fd2a21928b8ea58de77d9516a47c6b201f88e336) |
 | Bought a domain audit from PrimeSentinel for 0.01 USDC. The seller checked the agent's person (Self agent #248); the budget checked the seller's (#241). The audit found missing security headers on this site | [0xa0b1…f668](https://celoscan.io/tx/0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668) |
 | Bought the re-audit after the headers were added. It passed | [0xd144…ba35](https://celoscan.io/tx/0xd1447c2fcbb871b67b0f203694ddbc9730d659bf420b8181330fa5510e03ba35) |
+| Deployed the current factory, whose budgets also check that Self's own provider vouched for the person | [0x3256…6fef](https://celoscan.io/tx/0x3256a2b1e9790035b18abc95f9a63001d65b90b33cb0822b98496218989a6fef) |
+| Opened the live budget from it, same key and rules | [0x4dfd…6b32](https://celoscan.io/tx/0x4dfd9e62827ee22150b22f43d05516fd4319e3a41f60635206f11e37a8cd6b32) |
+| Topped it up with 1.00 USDC | [0x16ad…bf43](https://celoscan.io/tx/0x16ad66e724f0890edff3f29c5de172304f15608ca9c0b003e572271c8520bf43) |
 
 | Contract | Address |
 |---|---|
-| `PurserFactory` | [`0xc8D4d845bA062B7cED2441A96DEDDEf420af2fB1`](https://celo.blockscout.com/address/0xc8D4d845bA062B7cED2441A96DEDDEf420af2fB1) |
-| First budget | [`0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf`](https://celo.blockscout.com/address/0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf) |
+| `PurserFactory`, current | [`0x58E779587674DCe7724aF85b37eE50a9c88244c8`](https://celo.blockscout.com/address/0x58E779587674DCe7724aF85b37eE50a9c88244c8) |
+| Live budget | [`0x45c59ac5a310BdfcC42164d2F8245644aFc3B01e`](https://celo.blockscout.com/address/0x45c59ac5a310BdfcC42164d2F8245644aFc3B01e) |
+| `PurserFactory`, first, before the provider check | [`0xc8D4d845bA062B7cED2441A96DEDDEf420af2fB1`](https://celo.blockscout.com/address/0xc8D4d845bA062B7cED2441A96DEDDEf420af2fB1) |
+| First budget, which made the payments above | [`0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf`](https://celo.blockscout.com/address/0x6a0A6e618eCF41A323D72a740eB0f19654eCb0Bf) |
 | Self agent registry (read only) | [`0xaC3DF9ABf80d0F5c020C06B04Cced27763355944`](https://celo.blockscout.com/address/0xaC3DF9ABf80d0F5c020C06B04Cced27763355944) |
 
-Both Purser contracts are verified on Sourcify.
+All four are verified on Sourcify, exact match.
 
 ## How it works
 
@@ -188,6 +193,6 @@ Set `CELO_RPC` if forno rate-limits you.
 - Works with tokens that check ERC-1271 inside `transferWithAuthorization`. On Celo that is USDC and USD₮. Tokens without EIP-3009 cannot use it.
 - Purser caps what one verified person can receive. It does not judge whether that person is selling something worth buying.
 - A payee needs a Self agent with a fresh proof, or a place on the owner's service list. Payments to anyone else are refused, by design.
-- The first budget, `0x6a0A…`, and its factory were deployed before the provider check, so they accept any provider the registry approves. Today that is only Self's own, so every payment above went to a person Self vouched for, as `npm run evidence` shows. Budgets opened from the current factory check the provider themselves.
+- The first budget, `0x6a0A…`, and its factory were deployed before the provider check, so they accept any provider the registry approves. Today that is only Self's own, so every payment above went to a person Self vouched for, as `npm run evidence` shows. Budgets opened from the current factory, like the live one, check the provider themselves.
 - Days are UTC. A payment window must sit inside one day and is at most ten minutes.
 - The contracts have not been audited. Keep budgets small.
