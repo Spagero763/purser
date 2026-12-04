@@ -13,7 +13,10 @@
     "prove": "tsx scripts/prove.ts",
     "pay": "tsx scripts/pay.ts",
     "register": "tsx scripts/register.ts",
-    "buy": "tsx scripts/buy.ts"
+    "buy": "tsx scripts/buy.ts",
+    "check": "tsx scripts/check.ts",
+    "whoami": "tsx scripts/whoami.ts",
+    "evidence": "tsx scripts/evidence.ts"
   },
   "peerDependencies": {
     "viem": "^2.21.0"

@@ -18,10 +18,11 @@ Site: [purser-sigma.vercel.app](https://purser-sigma.vercel.app), with the live 
 
 ```sh
 git clone https://github.com/Spagero763/purser && cd purser
-forge test    # 40 tests against a fork of Celo mainnet: real tokens, real Self registry, real agents
+forge test                     # 42 tests against a fork of Celo mainnet: real tokens, real Self registry, real agents
+cd client && npm i && npm run evidence    # reads the payments below from Celo, no keys needed
 ```
 
-Set `CELO_RPC` if forno rate-limits you. Each claim, and where it is shown:
+CI runs the same tests against `forno.celo.org` with no secret, so a public endpoint serves the blocks they fork. Set `CELO_RPC` if forno rate-limits you. Each claim, and where it is shown:
 
 | Claim | Test | On chain |
 |---|---|---|
@@ -29,40 +30,58 @@ Set `CELO_RPC` if forno rate-limits you. Each claim, and where it is shown:
 | It refuses an address with no person behind it | `test_refusesPayeeWithoutHuman` | |
 | All of one person's agents share one daily allowance | `test_twoAgentsOfOnePersonShareTheCap` | |
 | A proof that has gone stale stops payment | `test_refusesOnceTheProofGoesStale` | |
-| Every agent here was verified through Self's own approved provider | `test_everyAgentCameThroughSelfsApprovedProvider` | |
+| A person vouched for by any provider other than Self's own is refused, even one Self approved | `test_refusesPersonVouchedForByAnotherProvider` | |
+| If Self withdraws its provider, payments stop, though the registry still calls the agents verified | `test_refusesOnceSelfWithdrawsTheProvider` | |
 | Purser's own agent, #248, is verified, and is the same person as #203 and #189 | `test_purserAgentIsOnePersonWithTheTestAgents` | [registry](https://celo.blockscout.com/address/0xaC3DF9ABf80d0F5c020C06B04Cced27763355944) |
 | A seller that checks its buyer with Self Agent ID sold to it, and the budget checked that seller | `test_paysEachSellerUpToTheirOwnCap` | [0xa0b1…f668](https://celoscan.io/tx/0xa0b160c398dbef81ddd0b2670ae47e7a71ba0e85eee29065b752bb70e2b5f668), [0xd144…ba35](https://celoscan.io/tx/0xd1447c2fcbb871b67b0f203694ddbc9730d659bf420b8181330fa5510e03ba35) |
+| Purser's own service answers only agents verified with Self | `curl` below gets 401 | |
+
+`npm run evidence` prints, for each payment, the token, the budget it left, the address it reached and the Self agent that address belongs to:
+
+```
+first payment            success 0.01 of 0xceba93… from 0x6a0A6e… to 0x242C49… = owner of Self agent #203, person 21F0F6
+PrimeSentinel audit      success 0.01 of 0xceba93… from 0x6a0A6e… to 0xFbA7EB… = owner of Self agent #241, person 2799FB
+PrimeSentinel re-audit   success 0.01 of 0xceba93… from 0x6a0A6e… to 0xFbA7EB… = owner of Self agent #241, person 2799FB
+```
 
 ## The agents named here
 
-| Self agent | Who | Role |
+| Self agent | Who | Where it appears |
 |---|---|---|
-| #248 | Purser's own agent. Key `0x65De…94D8`, owner `0x78c5…6D5E` (the agent wallet) | The buyer. Signs its requests with Self Agent ID so sellers that serve verified buyers only will sell to it |
+| #248 | Purser's own agent. Key `0x65De…94D8`, owner [`0x78c5…6D5E`](https://celo.blockscout.com/address/0x78c5969D49eD8acfa110050fbf7fC31c61cF6D5E), which is also the key the budget lists and the owner of ERC-8004 #10221 | The buyer. `Identity.fork.t.sol`, `npm run whoami` |
 | #203, #189 | Earlier agents of the same person as #248 | Payees in the fork tests and in the first live payment |
-| #241 | PrimeSentinel, another person | Sold the two audits |
-| #231, #211 | Upswing and Bhav, two more people | Sellers the client has quoted |
-| #150, #190 | Two other people | Payees in the fork tests |
-| #170 | Burned | Must be refused |
+| #241 | PrimeSentinel, another person | Sold the two audits. `Identity.fork.t.sol`, `npm run evidence` |
+| #231, #211 | Upswing and Bhav, two more people who sell to agents | `Identity.fork.t.sol` |
+| #150, #190 | Two other people | Payees in `Purser.fork.t.sol` |
+| #170 | Burned | Must be refused, in `Purser.fork.t.sol` |
 
-ERC-8004 #10221 is a different registry: the agent's identity in the ERC-8004 identity registry, owned by the same agent wallet.
+ERC-8004 #10221 is a different registry: the agent's identity in the ERC-8004 identity registry.
 
 ## Self Agent ID on both sides
 
-| | What Self's docs describe for a service | What Purser does |
-|---|---|---|
-| Who is checked | The agent calling an API | The person who would receive the money |
-| Where | The seller's server checks the request signature, then looks the agent up in the registry | On chain, inside the token's call to the budget's `isValidSignature` |
-| What a failure does | The API answers 401 | The transfer reverts |
-| In this repo | `selfSigned` in [`client/src/index.ts`](client/src/index.ts) signs requests as agent #248 through `@selfxyz/agent-sdk`; [`client/scripts/buy.ts`](client/scripts/buy.ts) uses it | `_human` in [`src/Purser.sol`](src/Purser.sol) reads the agent key or owner, `isVerifiedAgent`, `isProofFresh` and `getHumanNullifier` |
+Self decides who gets served, who gets paid and how often.
 
-The buyer side, the command that bought the audits above:
+| | Served | Paid, and how often |
+|---|---|---|
+| Who is checked | The agent asking | The person who would receive the money |
+| Where | A server checks the request signature, then looks the agent up in the registry, as Self's docs describe | On chain, inside the token's call to the budget's `isValidSignature` |
+| What a failure does | 401 | The transfer reverts |
+| Purser's own code | [`web/app/api/check/route.ts`](web/app/api/check/route.ts) answers "would this budget pay that address today?" only to agents verified with Self, through `SelfAgentVerifier` with Self's provider required | `_human` in [`src/Purser.sol`](src/Purser.sol): the agent key or owner, `isVerifiedAgent`, `isProofFresh`, the provider is Self's own and still approved, then `getHumanNullifier`, which keys the daily count |
+| Purser as the one checked | `selfSigned` in [`client/src/index.ts`](client/src/index.ts) signs as #248, so PrimeSentinel and Bhav, which check their buyers, serve it | |
+
+Try the service:
 
 ```sh
+curl -s "https://purser-sigma.vercel.app/api/check?address=0xFbA7EB524E93fA465b7580de0c98a0Caa5c38EFA"
+# {"error":"Sign the request as an agent verified with Self Agent ID"}   (401)
+
 cd client
-URL=<seller endpoint> [METHOD=POST BODY=<json>] npm run buy    # SELF_AGENT_KEY in .env signs as #248
+npm run whoami                  # which Self agent SELF_AGENT_KEY is, whether Self still vouches for it
+ADDRESS=0xFbA7… npm run check   # the same request unsigned (401), then signed as #248
+URL=<seller endpoint> [METHOD=POST BODY=<json>] npm run buy    # how the audits above were bought
 ```
 
-Purser's agent is checked by the seller; the seller is checked by the budget. Neither side takes the other's word for it.
+An agent signing with a key Self does not know gets `{"error":"Agent not verified on-chain"}`. Purser's agent is checked by the seller; the seller is checked by the budget. Neither side takes the other's word for it.
 
 ## On Celo mainnet
 
@@ -149,9 +168,9 @@ The owner can add or remove agent keys, name services and give them their own da
 forge test
 ```
 
-The tests run on a fork of Celo mainnet with the real tokens, the real registry and real agents. Most run at block 83,898,000: #203 and #189 belong to one person, #150 and #190 to two others, #170 was burned. `Identity.fork.t.sol` runs at block 84,446,000, after Purser's own agent was registered and bought from PrimeSentinel. It reads every agent in the table above, then moves time to the end of PrimeSentinel's proof and checks the budget stops paying them while it still pays someone whose proof is fresh.
+The tests run on a fork of Celo mainnet with the real tokens, the real registry and real agents. Most run at block 83,898,000: #203 and #189 belong to one person, #150 and #190 to two others, #170 was burned. `Identity.fork.t.sol` runs at block 84,446,000, after Purser's own agent was registered and bought from PrimeSentinel. It reads #248 and the three sellers from the registry; lets PrimeSentinel's proof expire and checks the budget stops paying them, by name, on a day with unused slots; has Self's security role approve a second provider and checks a person vouched for by it is refused; and has the same role withdraw Self's provider and checks every payment stops.
 
-36 fork tests and 4 invariants. The invariants hold over random sequences of good and bad payments, rogue keys and top-ups across several days:
+38 fork tests and 4 invariants. The invariants hold over random sequences of good and bad payments, rogue keys and top-ups across several days:
 
 - no person is paid past their day, in either token
 - nothing reaches an address with no person behind it
@@ -169,6 +188,6 @@ Set `CELO_RPC` if forno rate-limits you.
 - Works with tokens that check ERC-1271 inside `transferWithAuthorization`. On Celo that is USDC and USD₮. Tokens without EIP-3009 cannot use it.
 - Purser caps what one verified person can receive. It does not judge whether that person is selling something worth buying.
 - A payee needs a Self agent with a fresh proof, or a place on the owner's service list. Payments to anyone else are refused, by design.
-- Purser trusts the registry on who may verify people. The registry only registers an agent through a provider Self has approved, and today the only one is Self's own (both are tested). If Self later withdrew a provider, agents it had verified would still be paid until their proof expired. The next version of the contract checks `isApprovedProvider(getProofProvider(id))` as well.
+- The first budget, `0x6a0A…`, and its factory were deployed before the provider check, so they accept any provider the registry approves. Today that is only Self's own, so every payment above went to a person Self vouched for, as `npm run evidence` shows. Budgets opened from the current factory check the provider themselves.
 - Days are UTC. A payment window must sit inside one day and is at most ten minutes.
 - The contracts have not been audited. Keep budgets small.
