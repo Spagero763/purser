@@ -13,6 +13,11 @@
       "endpoint": "https://purser-sigma.vercel.app/b/0x45c59ac5a310BdfcC42164d2F8245644aFc3B01e"
     },
     {
+      "name": "check",
+      "endpoint": "https://purser-sigma.vercel.app/api/check",
+      "description": "Would this budget pay an address today. Answers only agents verified with Self Agent ID."
+    },
+    {
       "name": "source",
       "endpoint": "https://github.com/Spagero763/purser"
     }
@@ -29,5 +34,10 @@
       "agentId": 10221,
       "agentRegistry": "eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
     }
-  ]
+  ],
+  "selfAgentId": {
+    "agentId": 248,
+    "agentKey": "0x65DeE53B64d8Ad506eD973a8A75f56e54cbc94D8",
+    "registry": "eip155:42220:0xaC3DF9ABf80d0F5c020C06B04Cced27763355944"
+  }
 }
