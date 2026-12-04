@@ -151,6 +151,11 @@ export async function ask(address: Address, budget = BUDGET, token: Address = TO
 
   const siblings = agents.filter((a) => a.nullifier === live.nullifier);
   if (!budget) return { kind: "person", address, agent: live, siblings };
+
+  // The budget has the last word: it also checks who vouched for the person.
+  const human = await client.readContract({ address: budget, abi: budgetAbi, functionName: "humanOf", args: [BigInt(live.id), address] });
+  if (human === 0n) return { kind: "lapsed", address, agent: live };
+
   const [used, limit] = await Promise.all([
     client.readContract({ address: budget, abi: budgetAbi, functionName: "nextSlot", args: [token, live.nullifier, today()] }),
     client.readContract({ address: budget, abi: budgetAbi, functionName: "slotsPerHuman" }),
