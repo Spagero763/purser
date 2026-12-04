@@ -7,6 +7,9 @@ interface IAgentRegistry {
     function getHumanNullifier(uint256 agentId) external view returns (uint256);
     function isProofFresh(uint256 agentId) external view returns (bool);
     function isVerifiedAgent(bytes32 agentKey) external view returns (bool);
+    function getProofProvider(uint256 agentId) external view returns (address);
+    function isApprovedProvider(address provider) external view returns (bool);
+    function selfProofProvider() external view returns (address);
 }
 
 interface IAuthToken {
@@ -259,6 +262,23 @@ contract Purser {
         }
         try registry.isProofFresh(agentId) returns (bool fresh) {
             if (!fresh) return 0;
+        } catch {
+            return 0;
+        }
+        // The person must have been vouched for by Self's own provider, and Self must not have withdrawn it since.
+        address provider;
+        try registry.getProofProvider(agentId) returns (address p) {
+            provider = p;
+        } catch {
+            return 0;
+        }
+        try registry.selfProofProvider() returns (address self) {
+            if (provider == address(0) || provider != self) return 0;
+        } catch {
+            return 0;
+        }
+        try registry.isApprovedProvider(provider) returns (bool approved) {
+            if (!approved) return 0;
         } catch {
             return 0;
         }
